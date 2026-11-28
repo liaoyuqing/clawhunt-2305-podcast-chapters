@@ -1,0 +1,12 @@
+# AC2 - chapter count in range, transcript fully covered, zero overlap
+# command: python -m scripts.checks
+ep01 kind=talk minutes_total=43.0 n=6 minutes=[6.0, 6.0, 12.0, 6.0, 7.9, 5.1] covered=1..76 gaps=0 overlaps=0 sum_spans=76 bound=PASS
+  rule=talk 5-10 chapters, 5-12min per chapter, repairs shifts=1 folds=0
+ep02 kind=talk minutes_total=52.0 n=7 minutes=[7.0, 7.0, 6.5, 9.5, 8.9, 8.0, 5.1] covered=1..76 gaps=0 overlaps=0 sum_spans=76 bound=PASS
+  rule=talk 5-10 chapters, 5-12min per chapter, repairs shifts=1 folds=0
+ep03 kind=talk minutes_total=47.0 n=7 minutes=[7.0, 7.0, 6.4, 6.6, 6.4, 5.5, 8.1] covered=1..76 gaps=0 overlaps=0 sum_spans=76 bound=PASS
+  rule=talk 5-10 chapters, 5-12min per chapter, repairs shifts=1 folds=0
+ep04 kind=talk minutes_total=42.0 n=5 minutes=[6.0, 6.0, 12.0, 6.0, 12.0] covered=1..76 gaps=0 overlaps=0 sum_spans=76 bound=PASS
+  rule=talk 5-10 chapters, 5-12min per chapter, repairs shifts=0 folds=0
+ep05 kind=lecture minutes_total=55.0 n=6 minutes=[11.0, 9.0, 10.0, 8.0, 8.0, 9.0] covered=1..54 gaps=0 overlaps=0 sum_spans=54 bound=PASS
+  rule=lecture 8-12min per chapter, 4-9 chapters, repairs shifts=1 folds=0

@@ -1,0 +1,11 @@
+# AC4 - prompt files carry a version identifier and three fictional few-shots
+# command: python -m scripts.checks
+prompt_id=ip.chapters.v1 version=1 path=prompts/ip/chapters/v1 few_shots=3 each_schema=PASS vars=10 schema_id=chapters.v1
+  few_shot id=fs-01 chapters=2 fictional=yes
+  few_shot id=fs-02 chapters=1 fictional=yes
+  few_shot id=fs-03 chapters=1 fictional=yes
+prompt_id=ip.chapters.v2 version=2 path=prompts/ip/chapters/v2 few_shots=3 each_schema=PASS vars=11 schema_id=chapters.v1
+  few_shot id=fs-01 chapters=2 fictional=yes
+  few_shot id=fs-02 chapters=1 fictional=yes
+  few_shot id=fs-03 chapters=1 fictional=yes
+FEW_SHOT_COUNT_OK=yes

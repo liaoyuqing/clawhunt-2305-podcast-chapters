@@ -1,0 +1,10 @@
+{
+  "note": "Fictional entity whitelist for grounding checks. Every name below is invented for tests.",
+  "entities": [
+    "云栖智造",
+    "敏行资本",
+    "合川商务",
+    "岚舟科技",
+    "青禾能源"
+  ]
+}

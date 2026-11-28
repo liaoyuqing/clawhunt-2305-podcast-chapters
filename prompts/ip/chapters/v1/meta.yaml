@@ -1,0 +1,51 @@
+# ip.chapters.v1 —— 提示词版本元数据
+# 新增版本的方式：复制本目录为 v{n}，把 version 改成 n，prompt_id 改成 ip.chapters.v{n}。
+# version 单调递增，不得回退、不得复用旧编号。
+
+prompt_id: ip.chapters.v1
+version: 1
+
+# 输出契约：本提示词的输出必须通过这个 Schema
+schema_id: chapters.v1
+schema_path: schemas/chapters.v1.json
+
+# 目录内文件角色
+files:
+  system: system.md
+  user_template: user.md
+  few_shots: few_shots.json
+
+# 模型侧参数（生成器实现读取；桩生成器忽略）
+model_params:
+  temperature: 0.2
+  max_output_tokens: 2000
+  response_format: json_object
+
+# 本提示词依赖的调用方变量，必须由 app/prompts.py 全部渲染，缺一即报错
+variables:
+  - episode_title: string
+  - episode_kind: "talk | lecture"
+  - batch_index: int
+  - batch_total: int
+  - batch_start_hms: "HH:MM:SS"
+  - batch_end_hms: "HH:MM:SS"
+  - batch_minutes: number
+  - batch_start_seq: int
+  - batch_end_seq: int
+  - transcript_blocks: string
+
+# 章节规则（与 system.md 第 7 条一致，供代码读取，避免两处硬编码漂移）
+rules:
+  talk_chapters: [5, 10]
+  talk_chapter_minutes: [5, 12]
+  lecture_chapter_minutes: [8, 12]
+  title_max_chars: 20
+  summary_max_chars: 60
+  keywords_max: 3
+  retry_on_schema_failure: 1
+
+# 变更记录
+changelog:
+  - version: 1
+    date: 2026-11-28
+    note: 首版。五字段输出、覆盖不重叠、事实边界、金额不计算、L1 草稿口径。

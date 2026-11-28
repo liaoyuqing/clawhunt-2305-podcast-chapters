@@ -1,0 +1,10 @@
+# AC3 - every number and entity in title/summary exists in chapter text
+# command: python -m scripts.checks
+ep01 checked_numbers=3 checked_entities=3 violations=0
+ep02 checked_numbers=4 checked_entities=5 violations=0
+ep03 checked_numbers=3 checked_entities=6 violations=0
+ep04 checked_numbers=2 checked_entities=3 violations=0
+ep05 checked_numbers=1 checked_entities=3 violations=0
+TOTAL_VIOLATIONS=0
+negative_control injected=1 detected=1 violations=1 kind=number
+CONTROL_PASS=yes

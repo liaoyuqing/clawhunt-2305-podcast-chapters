@@ -1,0 +1,45 @@
+prompt_id: ip.chapters.v2
+version: 2
+schema_id: chapters.v1
+schema_path: schemas/chapters.v1.json
+
+files:
+  system: system.md
+  user_template: user.md
+  few_shots: ../v1/few_shots.json  # v2 复用 v1 的三条示例，Schema 未变
+
+model_params:
+  temperature: 0.2
+  max_output_tokens: 2000
+  response_format: json_object
+
+variables:
+  - episode_title: string
+  - episode_kind: "talk | lecture"
+  - batch_index: int
+  - batch_total: int
+  - batch_start_hms: "HH:MM:SS"
+  - batch_end_hms: "HH:MM:SS"
+  - batch_minutes: number
+  - batch_start_seq: int
+  - batch_end_seq: int
+  - existing_titles: string
+  - transcript_blocks: string
+
+rules:
+  talk_chapters: [5, 10]
+  talk_chapter_minutes: [5, 12]
+  lecture_chapter_minutes: [8, 12]
+  title_max_chars: 20
+  summary_max_chars: 60
+  keywords_max: 3
+  retry_on_schema_failure: 1
+  merge_slice_below_minutes: 5
+
+changelog:
+  - version: 2
+    date: 2026-11-28
+    note: 标题禁脱敏标记与序号空壳；关键词要求重复出现；切片不足 5 分钟不硬切。
+  - version: 1
+    date: 2026-11-28
+    note: 首版。

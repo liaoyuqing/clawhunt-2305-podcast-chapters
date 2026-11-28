@@ -1,0 +1,9 @@
+# AC1 - every episode output passes the JSON Schema chapters.v1
+# command: python -m scripts.checks
+# validator: jsonschema, draft 2020-12, schema file schemas/chapters.v1.json
+ep01 chapters=6 schema=PASS rules=PASS
+ep02 chapters=7 schema=PASS rules=PASS
+ep03 chapters=7 schema=PASS rules=PASS
+ep04 chapters=5 schema=PASS rules=PASS
+ep05 chapters=6 schema=PASS rules=PASS
+ALL_PASS=5/5
