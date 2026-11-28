@@ -6,5 +6,5 @@ ep03 checked_numbers=3 checked_entities=6 violations=0
 ep04 checked_numbers=2 checked_entities=3 violations=0
 ep05 checked_numbers=1 checked_entities=3 violations=0
 TOTAL_VIOLATIONS=0
-negative_control injected=1 detected=1 violations=1 kind=number
+negative_control injected=1 detected_numbers=1 total_violations=2 kinds=number,text
 CONTROL_PASS=yes

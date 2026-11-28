@@ -110,9 +110,14 @@ def ac3_grounding(results):
     chapter = results["ep01"].chapters[0]
     planted = type(chapter)(start_seq=chapter.start_seq, end_seq=chapter.end_seq, title=chapter.title, summary=chapter.summary + " 带来 4700 万次曝光。", keywords=chapter.keywords)
     control = check_grounding([planted], transcript, entities)
-    injected = [value for value in extract_numbers(planted.summary) if value not in transcript.text_for(chapter.start_seq, chapter.end_seq)]
-    out.append("negative_control injected=%d detected=%d violations=%d kind=%s" % (len(injected), len(control["violations"]), control["violation_count"], control["violations"][0]["kind"] if control["violations"] else "none"))
-    out.append("CONTROL_PASS=%s" % ("yes" if control["violation_count"] == len(injected) and injected else "no"))
+    source = transcript.text_for(chapter.start_seq, chapter.end_seq)
+    grounded = set(extract_numbers(source))
+    injected = [value for value in extract_numbers(planted.summary) if value not in grounded]
+    detected = [item for item in control["violations"] if item["kind"] == "number"]
+    out.append("negative_control injected=%d detected_numbers=%d total_violations=%d kinds=%s"
+               % (len(injected), len(detected), control["violation_count"],
+                  ",".join(sorted({item["kind"] for item in control["violations"]})) or "none"))
+    out.append("CONTROL_PASS=%s" % ("yes" if injected and [item["value"] for item in detected] == injected else "no"))
     return "\n".join(out) + "\n"
 
 

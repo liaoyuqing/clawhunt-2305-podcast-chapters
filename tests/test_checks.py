@@ -56,7 +56,7 @@ def test_ac2_log_reports_zero_gaps_and_overlaps(fresh):
 def test_ac3_log_carries_a_working_negative_control(fresh):
     text = fresh["ac3-grounding.log"]
     assert "TOTAL_VIOLATIONS=0" in text
-    assert "injected=1 detected=1" in text
+    assert "injected=1 detected_numbers=1" in text
     assert "CONTROL_PASS=yes" in text
     assert "checked_numbers=" in text and "checked_entities=" in text
 

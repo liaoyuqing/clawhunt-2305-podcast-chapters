@@ -75,12 +75,37 @@ def plan_windows(
 
 
 def _assert_covered(transcript: Transcript, batches: list) -> None:
+    """Every segment lands in a batch, and each batch is one contiguous run.
+
+    Covering the segments is not enough on its own: a slicing bug could put
+    seq 50 next to seq 12 in the same batch and still cover everything. So
+    each batch must be a contiguous run of sequence numbers with no gap
+    inside it, batches must be in ascending order, and the next batch may
+    only re-include segments the previous one already held - it may never
+    jump over one.
+    """
     seen = set()
+    previous = None
     for batch in batches:
         if not batch.segments:
             raise WindowingError("empty batch produced")
-        for seg in batch.segments:
-            seen.add(seg.seq)
+        seqs = [seg.seq for seg in batch.segments]
+        if seqs != list(range(seqs[0], seqs[0] + len(seqs))):
+            raise WindowingError(
+                "batch %d is not a contiguous run: %s" % (batch.index, seqs[:8])
+            )
+        if previous is not None:
+            if seqs[0] > previous[-1] + 1:
+                raise WindowingError(
+                    "batch %d starts at %d but the previous batch ended at %d: gap"
+                    % (batch.index, seqs[0], previous[-1])
+                )
+            if seqs[0] < previous[0]:
+                raise WindowingError(
+                    "batch %d starts before batch %d" % (batch.index, batch.index - 1)
+                )
+        previous = seqs
+        seen.update(seqs)
     expected = {seg.seq for seg in transcript.segments}
     if seen != expected:
         missing = sorted(expected - seen)[:10]

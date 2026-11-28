@@ -132,6 +132,7 @@ class PipelineResult:
     coverage: dict = field(default_factory=dict)
     grounding: dict = field(default_factory=dict)
     band: dict = field(default_factory=dict)
+    surface: dict = field(default_factory=dict)
 
     def to_output(self) -> dict:
         return {"chapters": [chapter.to_dict() for chapter in self.chapters]}

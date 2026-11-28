@@ -13,7 +13,9 @@ longer covers.
 Two vocabularies drive the wording and both come from the transcript:
 
 * the announced topic pairs (``围绕X来讲，Y是绕不开的``) become headings such as
-  "X与Y", which read like chapter titles;
+  "X、Y", which read like chapter titles and stay verbatim groundable: the
+  connector is punctuation, so each half is still a run of text the transcript
+  really says, which is what :mod:`app.grounding` checks;
 * the same pairs, collected across the whole episode, form the keyword
   vocabulary, so a keyword is always a phrase this episode really uses rather
   than an arbitrary substring of running text.
@@ -147,7 +149,7 @@ def surface(segments, vocab=None, variant: int = 0) -> dict:
     content = _content_segments(segments) or [SPEAKER_PREFIX.sub("", segments[0].text)]
     titles: list = []
     for first, second in pairs:
-        candidate = clean_title("%s与%s" % (first, second))
+        candidate = clean_title("%s、%s" % (first, second))
         if candidate and candidate not in titles:
             titles.append(candidate)
     for text in content:
@@ -163,6 +165,54 @@ def surface(segments, vocab=None, variant: int = 0) -> dict:
         "summary": clip(content[0]),
         "keywords": keywords_for(joined, vocabulary),
         "topic_key": topic,
+    }
+
+
+def groundable(text, source, limit=20):
+    """Trim ``text`` to the longest prefix that occurs verbatim in ``source``.
+
+    A model-authored title is not guaranteed to be a quote. When it is not,
+    the chapter still has to be delivered, so the title is cut back to the
+    longest leading run of characters the transcript really contains, ending
+    on a clause boundary. Whatever survives is, by construction, something a
+    reviewer can find in the transcript - and if nothing survives, the
+    fallback below produces a title from the source text itself.
+
+    This is a repair of the surface, not of the claim: it never invents text,
+    and it never hides a bad model answer. The grounding check still runs
+    afterwards and still fails the episode if the repair could not help.
+    """
+    text = _strip_tail(text or "")
+    if not text or text in source:
+        return text[:limit]
+    for size in range(min(len(text), limit), 3, -1):
+        head = _strip_tail(text[:size])
+        if head and head in source:
+            return head
+    return ""
+
+
+def render_from_source(segments, source, vocab=None, limit_title=20, limit_summary=60):
+    """Surface built entirely out of ``source`` text, for a failed repair.
+
+    Used when a generated title or summary has no groundable prefix at all.
+    The result is dull on purpose: it quotes the chapter, so it cannot claim
+    anything the chapter does not say.
+    """
+    content = _content_segments(segments) or [SPEAKER_PREFIX.sub("", segments[0].text)]
+    joined = "".join(seg.text for seg in segments)
+    title = ""
+    for text in content:
+        head = _strip_tail(text)
+        if len(head) >= 4 and head in source:
+            title = head[:limit_title]
+            break
+    if not title:
+        title = _strip_tail(joined)[:limit_title] or "本章"
+    return {
+        "title": clean_title(title, limit_title),
+        "summary": clip(content[0] if content[0] in source else _strip_tail(joined), limit_summary),
+        "keywords": keywords_for(joined, vocab or []),
     }
 
 

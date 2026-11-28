@@ -6,7 +6,12 @@
 
 ## 一个必须先说清楚的事实
 
-仓库**不调用任何真实模型接口**。`app/generator/stub.py` 是确定性桩：按"时长下限 → 话题信号 → 时长上限"三条线索切章，同样的输入永远产出同样的章节。真实模型接入点是 `app/generator/base.py` 里的 `ChapterGenerator` 协议，实现该协议即可替换桩，管线其余部分一行不改。
+仓库里有两条生成器实现，跑验收用的是第二条：
+
+* `app/generator/prompted.py` 的 `PromptedChapterGenerator` 是**真模型路径**——它用交付的 `prompts/ip/chapters/v{n}` 渲染 system/user 消息，经 `app/generator/http_model.py` 的 `HttpModelTransport`（OpenAI 兼容的 chat completions 请求体）发出去，把回复解析成 payload。重试时它会在消息尾部追加一轮修复指令，把上一次的 Schema 错误逐条交给模型。
+* `app/generator/stub.py` 的确定性桩按"时长下限 → 话题信号 → 时长上限"三条线索切章，同样的输入永远产出同样的章节。
+
+**5 期验收之所以用桩**：验收要的是可复现的判据，不是一个会随供应商版本漂移的模型输出。桩让 Schema、覆盖、档位、溯源、重试五条链路可以被真跑真断言，每次跑出来的日志逐字节相同；换成真模型，同一份转写稿两次跑出的章数可能不同，`docs/checks/*.log` 就无法作为回归基线。真模型路径由 `tests/test_prompted.py` 与 `tests/test_http_model.py` 覆盖：断言消息对确实来自提示词文件、transport 收到的 role 序列正确、修复轮带上了错误、乱码回复两次后转人工。
 
 因此，"5 期转写稿 100% 通过 Schema 校验"这条验收是在**真实管线 + 真实 Schema + 真实溯源检查**上跑出来的，生成器那一段是桩。`docs/checks/*.log` 里的每个数字都由 `python -m scripts.checks` 现场算出，不是手写的；`tests/test_checks.py` 会在日志与一次新运行不一致时失败。
 
@@ -17,13 +22,16 @@ app/
   models.py        Segment / Transcript / Batch / Chapter / PipelineResult
   windows.py       20 分钟滑窗分批（按时间戳切，不按字符数）
   generator/
-    base.py        ChapterGenerator 协议 —— 真实模型的接入点
-    stub.py        确定性桩生成器
+    base.py        ChapterGenerator 协议 —— 生成器的接入点
+    prompted.py    真模型生成器：用交付的提示词渲染消息
+    http_model.py  OpenAI 兼容的 HTTP transport（无第三方依赖）
+    stub.py        确定性桩生成器（5 期验收用）
   render.py        从章内文本组装 title / summary / keywords（受控词表）
   validate.py      JSON Schema 校验 + 失败重试一次 + ChaptersStepFailed
   merge.py         批间缝合并与裁剪，覆盖断言
   band.py          章节时长档位修复（移边界 / 折叠）
-  grounding.py     数字与企业名的溯源检查
+  surface.py       把标题/摘要拉回原文（as_is / trimmed / replaced）
+  grounding.py     数字与企业名的溯源检查（整 token 比较）
   redact.py        统一脱敏入口（手机号 / 邮箱 / 证件号）
   queue.py         复核队列，唯一出口，L1_DRAFT
   pipeline.py      把上面全部串起来，顺序写死
@@ -37,7 +45,7 @@ data/entities.json        虚构企业白名单（溯源检查用）
 docs/checks/              四条验收标准的证据日志
 scripts/checks.py         生成上面四个日志
 scripts/gen_fictional_data.py  重新生成 5 份虚构转写稿
-tests/                    89 条用例
+tests/                    113 条用例
 ```
 
 ## 环境
@@ -86,7 +94,7 @@ python -m scripts.checks --check  # 只比对，不写文件
 
 ```bash
 python -m pytest -q
-# 89 passed
+# 113 passed
 ```
 
 ## 提示词版本规范
@@ -112,7 +120,20 @@ class ChapterGenerator(Protocol):
 
 `generate` 收到当前批次的 `Batch`（带 `start_seq` / `end_seq` / `segments`）、脱敏后的 `Transcript`、当前尝试次数，以及上一次 Schema 校验的错误列表。返回值是原始 payload `{"chapters": [...]}`，校验与重试由 `app/validate.py` 负责，实现者不需要自己校验。
 
-接真实模型时只改这一处：把 `build_messages()` 渲染出的消息发给模型、把返回的 JSON 解析成 `dict` 返回。管线其余部分（合批、重试、合并、覆盖、溯源、入队）完全复用。
+仓库已经带了现成实现，不需要自己写：
+
+```python
+from app.generator.http_model import HttpModelTransport
+from app.generator.prompted import PromptedChapterGenerator
+
+transport = HttpModelTransport(endpoint="https://example.invalid/v1/chat/completions",
+                               api_key=key, model="your-model")
+generator = PromptedChapterGenerator(transport, version=1)
+```
+
+`PromptedChapterGenerator` 负责用交付的提示词渲染消息、解析模型回复（裸 JSON 或围栏包着的 JSON 都认）、在重试轮追加修复指令；`HttpModelTransport` 负责发请求、取 `choices[0].message.content`、把超时与非 JSON 回复转成 `ModelResponseError`。管线其余部分（合批、重试、合并、覆盖、溯源、入队）完全复用。
+
+`endpoint` 换成真实地址、`model` 换成真实模型名即可；构造时缺 endpoint、缺 key、或协议不是 http/https 会直接抛 `ModelConfigError`，`repr(transport)` 不会带出 key。
 
 ## 验收怎么落
 
@@ -135,7 +156,8 @@ class ChapterGenerator(Protocol):
 
 ## 已知未覆盖
 
-* 真实模型的延迟、限流、超时重试策略没有实现——桩生成器是同步的，接入真实模型时需要在 `ChapterGenerator` 实现里自行处理网络重试，管线只负责 Schema 层的重试。
+* `HttpModelTransport` 只做了超时，没做限流退避与网络层重试：管线里的"重试一次"针对的是 Schema 校验失败，不是 5xx 或连接中断，那一段需要在 transport 外面自己包一层。
+* 5 期验收跑的是确定性桩，不是真模型：判据可复现，但不证明某个具体模型能写出通顺标题。
 * 章节标题的"可读性"只能断言字数与结尾标点，无法自动判断是否通顺，仍依赖人工复核。
 * 20 分钟窗口是按节目时长固定的，没有按 token 数自适应；转写稿语速差异极大时可能需要调窗口。
 * 跨批重名的处理是回传给模型（v2 的 `existing_titles`），模型不遵守时由 `pipeline._distinct_titles` 兜底重渲染，兜底结果可能比模型自己起的标题更平淡。

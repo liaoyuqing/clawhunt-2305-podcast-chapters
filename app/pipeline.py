@@ -8,14 +8,16 @@ Order matters and is fixed here so no caller can skip a stage:
 3. ``validate_with_retry`` per batch - one retry, then ``ChaptersStepFailed``.
 4. ``merge_chapters`` - fold boundary duplicates and prove coverage.
 5. ``enforce_band`` - shift or fold until every chapter fits its duration band.
-6. ``check_grounding`` - every number and entity must trace back to the text.
-7. ``queue.push`` - the only exit, always as ``L1_DRAFT``.
+6. ``reconcile`` - pull each title and summary back to text the chapter owns.
+7. ``check_grounding`` - every number, entity and quoted run must trace back.
+8. ``queue.push`` - the only exit, always as ``L1_DRAFT``.
 """
 
 from __future__ import annotations
 
 from .band import enforce_band
 from .grounding import check_grounding
+from .surface import reconcile
 from .merge import assert_coverage, coverage_report, merge_chapters
 from .models import Chapter, PipelineResult
 from .queue import ReviewQueue
@@ -72,6 +74,7 @@ def run(
 
     merged = merge_chapters(drafts, redacted)
     merged, band_report = enforce_band(redacted, merged)
+    merged, surface_report = reconcile(redacted, merged)
     merged = _distinct_titles(redacted, merged)
     violations = []
     for chapter in merged:
@@ -96,6 +99,7 @@ def run(
         coverage=coverage,
         grounding=grounding,
         band=band_report,
+        surface=surface_report,
     )
     if queue is not None:
         queue.push(redacted.id, merged, needs_human=needs_human)
